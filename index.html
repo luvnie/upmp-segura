@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPMP Segura — Espacio de Bienestar</title>
+    
+    <!-- Google Fonts: Space Grotesk & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, addDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCadb1dtgmiJz7kYNDec8wzmvkOk_0T4wk",
+            authDomain: "bts-bd.firebaseapp.com",
+            projectId: "bts-bd",
+            storageBucket: "bts-bd.firebasestorage.app",
+            messagingSenderId: "491076012001",
+            appId: "1:491076012001:web:9779de10cc5d2b167db4a0",
+            measurementId: "G-HS86V1KHM1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app, "animo"); 
+
+        window.firebaseAuth = { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged };
+        window.firebaseDB = { db, doc, setDoc, getDoc, collection, addDoc, query, orderBy, getDocs };
+        window.dispatchEvent(new Event('firebaseListo'));
+    </script>
+
+    <style>
+        :root {
+            --bg-canvas: #fdfbf7;
+            --surface: #ffffff;
+            --ink: #1e1b2e;
+            --ink-soft: #524d66;
+            
+            --lavanda: #d8ccff;
+            --lavanda-strong: #9b87f5;
+            --menta: #bbf7d0;
+            --menta-strong: #22c55e;
+            --durazno: #fed7aa;
+            --rosa: #fbcfe8;
+            --cielo: #bae6fd;
+            --amarillo: #fef08a;
+
+            --border: 2px solid var(--ink);
+            --shadow-hard: 4px 4px 0px var(--ink);
+            --shadow-hard-sm: 2px 2px 0px var(--ink);
+            --radius: 18px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-canvas);
+            background-image: radial-gradient(#e5e0d8 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: var(--ink);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .brand-title, .stat-big {
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: -0.03em;
+        }
+
+        #welcomeScreen {
+            position: fixed; inset: 0;
+            background: var(--lavanda);
+            background-image: radial-gradient(rgba(30,27,46,0.12) 1.5px, transparent 1.5px);
+            background-size: 22px 22px;
+            z-index: 9999; display: flex; justify-content: center; align-items: center;
+            padding: 1.5rem; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s;
+        }
+        #welcomeScreen.hidden { opacity: 0; transform: translateY(-30px); pointer-events: none; }
+
+        .welcome-box {
+            background: var(--surface);
+            border: 3px solid var(--ink);
+            box-shadow: 8px 8px 0px var(--ink);
+            border-radius: 28px;
+            max-width: 680px; width: 100%;
+            padding: 3rem;
+            text-align: center;
+        }
+
+        .pill-tag {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--amarillo); border: var(--border);
+            padding: 6px 14px; border-radius: 999px;
+            font-size: 0.82rem; font-weight: 700; margin-bottom: 1.25rem;
+        }
+
+        .welcome-box h1 { font-size: 3rem; line-height: 1.05; margin-bottom: 1rem; }
+        .welcome-box p { font-size: 1.08rem; color: var(--ink-soft); line-height: 1.6; margin-bottom: 2rem; }
+
+        .welcome-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+            text-align: left; margin-bottom: 2rem;
+        }
+        .w-item {
+            background: var(--bg-canvas); border: var(--border);
+            padding: 12px 14px; border-radius: 14px;
+            font-size: 0.9rem; font-weight: 600;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .btn {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem; font-weight: 700;
+            padding: 13px 24px; border-radius: 14px;
+            border: var(--border); box-shadow: var(--shadow-hard);
+            cursor: pointer; transition: all 0.12s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            background: var(--surface); color: var(--ink);
+        }
+        .btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0px var(--ink); }
+        .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--ink); }
+        .btn-lavanda { background: var(--lavanda); }
+        .btn-menta { background: var(--menta); }
+        .btn-durazno { background: var(--durazno); }
+        .btn-rosa { background: var(--rosa); }
+
+        #appLayout { display: flex; min-height: 100vh; }
+
+        aside {
+            width: 280px; background: var(--surface);
+            border-right: var(--border);
+            height: 100vh; position: fixed;
+            padding: 1.75rem 1.25rem;
+            display: flex; flex-direction: column; z-index: 100; overflow-y: auto;
+        }
+
+        .brand {
+            display: flex; align-items: center; gap: 12px;
+            padding-bottom: 1.5rem; margin-bottom: 1.25rem;
+            border-bottom: 2px dashed #e2e8f0;
+        }
+        .brand-badge {
+            width: 44px; height: 44px; border-radius: 14px;
+            background: var(--lavanda); border: var(--border);
+            box-shadow: var(--shadow-hard-sm);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .brand-title { font-size: 1.4rem; font-weight: 700; }
+
+        .nav-section-label {
+            font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--ink-soft);
+            margin: 1rem 0 0.4rem 0.5rem;
+        }
+
+        .nav-btn {
+            width: 100%; background: transparent; border: 2px solid transparent;
+            padding: 11px 14px; border-radius: 12px;
+            font-family: 'Inter', sans-serif; font-size: 0.94rem; font-weight: 600;
+            color: var(--ink); cursor: pointer;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 4px; transition: 0.15s;
+        }
+        .nav-btn:hover { background: var(--bg-canvas); border-color: #e2e8f0; }
+        .nav-btn.active {
+            background: var(--lavanda); border: var(--border);
+            box-shadow: var(--shadow-hard-sm);
+        }
+        .nav-left { display: flex; align-items: center; gap: 10px; }
+
+        .submenu { display: none; flex-direction: column; gap: 4px; padding-left: 18px; margin: 4px 0 8px; }
+        .submenu.open { display: flex; }
+        .submenu-btn {
+            background: transparent; border: 2px solid transparent; text-align: left;
+            padding: 8px 12px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;
+            color: var(--ink-soft); cursor: pointer; transition: 0.15s;
+        }
+        .submenu-btn:hover { color: var(--ink); background: var(--bg-canvas); }
+        .submenu-btn.active-sub {
+            background: var(--cielo); color: var(--ink);
+            border: var(--border); box-shadow: var(--shadow-hard-sm);
+        }
+
+        main { margin-left: 280px; width: calc(100% - 280px); padding: 2.5rem 3rem; max-width: 1320px; }
+        .seccion { display: none; animation: popIn 0.28s ease; }
+        .seccion.active { display: block; }
+        @keyframes popIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--surface); border: var(--border);
+            box-shadow: var(--shadow-hard); border-radius: 24px;
+            padding: 2.25rem; margin-bottom: 2rem;
+        }
+        .card-top {
+            display: flex; align-items: center; gap: 14px;
+            margin-bottom: 1.5rem; padding-bottom: 1rem;
+            border-bottom: 2px dashed #e2e8f0;
+        }
+        .icon-box {
+            width: 48px; height: 48px; border-radius: 14px;
+            border: var(--border); box-shadow: var(--shadow-hard-sm);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr; gap: 1.75rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; }
+
+        .hero-neal {
+            background: var(--cielo); border: var(--border);
+            box-shadow: var(--shadow-hard); border-radius: 28px;
+            padding: 2.75rem; margin-bottom: 2rem;
+            display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 2rem; align-items: center;
+        }
+        .hero-neal h1 { font-size: 2.5rem; line-height: 1.1; margin-bottom: 1rem; }
+        .hero-neal p { font-size: 1.05rem; color: var(--ink-soft); line-height: 1.6; margin-bottom: 1.5rem; }
+        .hero-photo {
+            width: 100%; height: 240px; object-fit: cover;
+            border-radius: 20px; border: var(--border); box-shadow: var(--shadow-hard);
+        }
+
+        .pulso-widget {
+            background: var(--amarillo); border: var(--border);
+            box-shadow: var(--shadow-hard); border-radius: 22px;
+            padding: 1.75rem; margin-bottom: 2rem;
+        }
+        .pulso-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
+        .pulso-chip {
+            background: white; border: var(--border); box-shadow: var(--shadow-hard-sm);
+            padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
+            cursor: pointer; transition: 0.12s;
+        }
+        .pulso-chip:hover { transform: translate(-1px, -1px); background: var(--rosa); }
+        #pulsoRespuesta {
+            margin-top: 1rem; padding: 12px 16px; background: white;
+            border: var(--border); border-radius: 14px; font-weight: 500; display: none;
+        }
+
+        .acoso-card {
+            border: var(--border); box-shadow: var(--shadow-hard-sm);
+            border-radius: 18px; padding: 1.5rem; transition: 0.15s;
+        }
+        .acoso-card:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-hard); }
+        .acoso-card h3 { font-size: 1.2rem; margin: 10px 0 6px; }
+        .acoso-card p { font-size: 0.92rem; color: var(--ink-soft); line-height: 1.55; }
+
+        input, select, textarea {
+            width: 100%; padding: 13px 16px;
+            border: var(--border); border-radius: 14px;
+            font-family: inherit; font-size: 0.95rem;
+            background: var(--bg-canvas); color: var(--ink);
+            margin-bottom: 14px; transition: 0.15s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none; background: white; box-shadow: var(--shadow-hard-sm);
+        }
+
+        .q-card {
+            background: var(--bg-canvas); border: var(--border);
+            border-radius: 16px; padding: 1.25rem; margin-bottom: 14px;
+        }
+        .radio-row { display: flex; gap: 20px; margin-top: 10px; }
+        .radio-row label { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+        .radio-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+
+        #resultadoTestBox {
+            margin-top: 1.5rem; padding: 1.5rem; border-radius: 18px;
+            border: var(--border); box-shadow: var(--shadow-hard-sm); display: none;
+        }
+
+        .hidden { display: none !important; }
+        .emojis-grid {
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px;
+            margin: 1.25rem 0;
+        }
+        .emoji-btn {
+            background: var(--bg-canvas); border: var(--border);
+            border-radius: 16px; padding: 1rem 0.5rem;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            cursor: pointer; transition: 0.12s;
+        }
+        .emoji-btn svg { width: 42px; height: 42px; }
+        .emoji-btn span { font-size: 0.85rem; font-weight: 700; }
+        .emoji-btn:hover { transform: translateY(-3px); box-shadow: var(--shadow-hard-sm); }
+        .emoji-btn.selected {
+            background: var(--lavanda); box-shadow: var(--shadow-hard);
+            transform: translate(-2px, -2px);
+        }
+
+        .frase-banner {
+            padding: 1.5rem; border-radius: 16px; border: var(--border);
+            background: var(--rosa); font-weight: 600; font-size: 1.05rem;
+            text-align: center; margin-bottom: 1.5rem;
+        }
+
+        #toastNotificacion {
+            position: fixed; bottom: 28px; right: 28px; z-index: 99999;
+            background: var(--menta); border: var(--border);
+            box-shadow: 6px 6px 0px var(--ink);
+            padding: 1.2rem 1.5rem; border-radius: 18px;
+            display: flex; align-items: flex-start; gap: 12px;
+            max-width: 380px; transform: translateY(150px); opacity: 0;
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #toastNotificacion.mostrar { transform: translateY(0); opacity: 1; }
+
+        .timeline { border-left: 3px solid var(--ink); padding-left: 22px; margin-top: 1.5rem; }
+        .t-item { position: relative; margin-bottom: 1.25rem; }
+        .t-item::before {
+            content: ''; position: absolute; left: -30px; top: 6px;
+            width: 13px; height: 13px; border-radius: 50%;
+            background: var(--lavanda-strong); border: 2px solid var(--ink);
+        }
+        .t-card {
+            background: var(--bg-canvas); border: var(--border);
+            border-radius: 14px; padding: 1rem 1.25rem; margin-top: 6px;
+        }
+
+        /* JUEGO RELAJADO */
+        .neal-game-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 1.25rem;
+        }
+        .neal-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+        .neal-pill {
+            background: var(--bg-canvas); border: var(--border);
+            box-shadow: var(--shadow-hard-sm); padding: 10px 16px;
+            border-radius: 12px; font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 6px;
+        }
+        .calma-meter-wrap {
+            width: 100%; height: 16px; background: var(--bg-canvas);
+            border: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 1.25rem;
+        }
+        #calmaMeterFill {
+            height: 100%; width: 0%; background: linear-gradient(90deg, var(--cielo), var(--menta-strong));
+            transition: width 0.25s ease;
+        }
+        #gameArea {
+            position: relative; height: 450px;
+            background: #f4f1ea;
+            background-image: radial-gradient(#d6d0c4 1.5px, transparent 1.5px);
+            background-size: 20px 20px;
+            border: 3px solid var(--ink); border-radius: 24px;
+            overflow: hidden; cursor: crosshair;
+        }
+        .neal-bubble {
+            position: absolute; bottom: -70px;
+            border: 2.5px solid var(--ink);
+            box-shadow: 3px 3px 0px var(--ink);
+            border-radius: 999px; padding: 14px 26px;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.05rem;
+            cursor: pointer; user-select: none;
+            transition: transform 0.1s ease;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .neal-bubble:hover { transform: scale(1.1); }
+        .neal-bubble:active { transform: scale(0.9); }
+
+        .pop-particle {
+            position: absolute; pointer-events: none;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+            font-size: 1.2rem; color: var(--ink);
+            animation: floatUpFade 0.8s ease-out forwards;
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.3); }
+        }
+
+        #gameOverScreen {
+            position: absolute; inset: 0;
+            background: rgba(253, 251, 247, 0.94);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; padding: 2rem; z-index: 20;
+        }
+
+        @media (max-width: 960px) {
+            aside { width: 100%; height: auto; position: relative; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: var(--border); padding: 0.75rem; }
+            .brand, .nav-section-label { display: none; }
+            main { margin-left: 0; width: 100%; padding: 1.5rem; }
+            .hero-neal, .grid-2, .welcome-grid { grid-template-columns: 1fr; }
+            .emojis-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= BIENVENIDA ================= -->
+    <div id="welcomeScreen">
+        <div class="welcome-box">
+            <div class="pill-tag"><i data-lucide="sparkles" size="15"></i> Universidad Politécnica Metropolitana de Puebla</div>
+            <h1>UPMP Segura</h1>
+            <p>Un espacio interactivo diseñado para cuidarte, escucharte y construir juntos una comunidad universitaria libre de acoso.</p>
+            
+            <div class="welcome-grid">
+                <div class="w-item"><i data-lucide="book-open" size="19"></i> Guías claras contra el bullying</div>
+                <div class="w-item"><i data-lucide="clipboard-check" size="19"></i> Test rápido con diagnóstico</div>
+                <div class="w-item"><i data-lucide="notebook-pen" size="19"></i> Diario personal en la nube</div>
+                <div class="w-item"><i data-lucide="gamepad-2" size="19"></i> Minijuego antiestrés interactivo</div>
+            </div>
+
+            <button class="btn btn-menta" style="font-size: 1.1rem; padding: 16px 36px;" onclick="entrarApp()">
+                Entrar a UPMP Segura <i data-lucide="arrow-right" size="20"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= TOAST ================= -->
+    <div id="toastNotificacion">
+        <div style="background:white; border:var(--border); width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <i data-lucide="check" size="20"></i>
+        </div>
+        <div>
+            <h4 style="font-family:'Space Grotesk',sans-serif; font-size:1rem; margin-bottom:3px;">¡Se ha guardado! ✨</h4>
+            <p style="font-size:0.86rem; color:var(--ink-soft); line-height:1.45;">Recuerda hacer tu registro diario y si quieres regresa las veces que quieras el mismo día.</p>
+        </div>
+    </div>
+
+    <!-- ================= APP ================= -->
+    <div id="appLayout">
+        <aside>
+            <div class="brand">
+                <div class="brand-badge"><i data-lucide="shield-heart" size="22"></i></div>
+                <div class="brand-title">UPMP Segura</div>
+            </div>
+
+            <div class="nav-section-label">Explorar</div>
+            <button class="nav-btn active" onclick="cambiarSeccion('inicio', this)">
+                <span class="nav-left"><i data-lucide="home" size="18"></i> Inicio</span>
+            </button>
+
+            <div class="nav-section-label">Aprender y Detectar</div>
+            <button class="nav-btn" onclick="toggleMenu(this)">
+                <span class="nav-left"><i data-lucide="book-open" size="18"></i> Información</span>
+                <i data-lucide="chevron-down" size="16"></i>
+            </button>
+            <div class="submenu">
+                <button class="submenu-btn" onclick="cambiarSeccion('que_es', this)">¿Qué es el Bullying?</button>
+                <button class="submenu-btn" onclick="cambiarSeccion('tipos', this)">Tipos y Señales</button>
+                <button class="submenu-btn" onclick="cambiarSeccion('test', this)">Test Interactivo</button>
+            </div>
+
+            <div class="nav-section-label">Acompañamiento</div>
+            <button class="nav-btn" onclick="toggleMenu(this)">
+                <span class="nav-left"><i data-lucide="life-buoy" size="18"></i> Ayuda Directa</span>
+                <i data-lucide="chevron-down" size="16"></i>
+            </button>
+            <div class="submenu">
+                <button class="submenu-btn" onclick="cambiarSeccion('psicologas', this)">Psicóloga UPMP</button>
+                <button class="submenu-btn" onclick="cambiarSeccion('reporte', this)">Buzón Anónimo</button>
+            </div>
+
+            <div class="nav-section-label">Tu Espacio</div>
+            <button class="nav-btn" onclick="toggleMenu(this)">
+                <span class="nav-left"><i data-lucide="notebook-pen" size="18"></i> Mi Diario</span>
+                <i data-lucide="chevron-down" size="16"></i>
+            </button>
+            <div class="submenu">
+                <button class="submenu-btn" onclick="cambiarSeccion('diario_registro', this)">Registrar mi día</button>
+                <button class="submenu-btn" onclick="cambiarSeccion('diario_historial', this)">Mi Historial</button>
+            </div>
+
+            <button class="nav-btn" onclick="cambiarSeccion('juego', this)" style="margin-top:6px;">
+                <span class="nav-left"><i data-lucide="sparkles" size="18"></i> Explota el Estrés</span>
+            </button>
+        </aside>
+
+        <main>
+            <!-- INICIO -->
+            <div id="inicio" class="seccion active">
+                <div class="hero-neal">
+                    <div>
+                        <div class="pill-tag" style="background:white;">Campus Seguro UPMP</div>
+                        <h1>Aquí tu voz importa y tu bienestar va primero.</h1>
+                        <p>No tienes que cargar con todo en silencio. Infórmate, haz un chequeo rápido de cómo estás o habla con alguien de confianza.</p>
+                        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                            <button class="btn btn-lavanda" onclick="cambiarSeccion('diario_registro', document.querySelectorAll('.submenu-btn')[5])">
+                                Abrir mi diario
+                            </button>
+                            <button class="btn" onclick="cambiarSeccion('juego', document.querySelectorAll('.nav-btn')[4])">
+                                Jugar para relajarme
+                            </button>
+                        </div>
+                    </div>
+                    <img class="hero-photo" src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=80" alt="Comunidad UPMP">
+                </div>
+
+                <div class="pulso-widget">
+                    <h3 style="font-size:1.3rem;">⚡ Chequeo rápido: ¿Cómo viene tu día hoy?</h3>
+                    <p style="font-size:0.95rem; color:var(--ink-soft); margin-top:4px;">Elige una opción para recibir un consejo inmediato:</p>
+                    <div class="pulso-btns">
+                        <button class="pulso-chip" onclick="responderPulso('genial')">☀️ Con buena energía</button>
+                        <button class="pulso-chip" onclick="responderPulso('estres')">🤯 Saturado/a de tareas</button>
+                        <button class="pulso-chip" onclick="responderPulso('triste')">🌧️ Un poco bajoneado/a</button>
+                        <button class="pulso-chip" onclick="responderPulso('incomodo')">🛡️ Incómodo/a con alguien</button>
+                    </div>
+                    <div id="pulsoRespuesta"></div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card" style="background: var(--lavanda);">
+                        <div class="card-top" style="border-color: rgba(30,27,46,0.15);">
+                            <div class="icon-box" style="background:white;"><i data-lucide="heart" size="22"></i></div>
+                            <h2>Pilares UPMP</h2>
+                        </div>
+                        <p style="color:var(--ink); font-weight:500;">🤝 <strong>Respeto:</strong> Nadie tiene derecho a humillarte ni excluirte.</p>
+                        <p style="color:var(--ink); font-weight:500;">🌍 <strong>Inclusión:</strong> Todas las identidades y formas de ser tienen lugar aquí.</p>
+                        <p style="color:var(--ink); font-weight:500; margin:0;">🔒 <strong>Confidencialidad:</strong> Todo lo que reportes o escribas está protegido.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUÉ ES -->
+            <div id="que_es" class="seccion">
+                <div class="card">
+                    <div class="card-top">
+                        <div class="icon-box" style="background:var(--cielo);"><i data-lucide="info" size="22"></i></div>
+                        <h2>¿Qué es el Bullying Universitario?</h2>
+                    </div>
+                    <div class="grid-2" style="align-items:center;">
+                        <div>
+                            <p>Es cualquier conducta repetida e intencional de agresión, burla, intimidación o exclusión hacia un estudiante, ya sea dentro del campus o por medios digitales.</p>
+                            <p><strong>No es "carrilla pesada" ni parte normal de la universidad.</strong> Si te hace sentir inseguro/a, ansioso/a o afecta tus clases, es acoso y merece atención.</p>
+                            <div style="background:var(--rosa); border:var(--border); padding:1.25rem; border-radius:16px; margin-top:1rem; font-weight:600;">
+                                💡 Regla de oro: Si a la otra persona no le da risa, entonces no es una broma.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TIPOS -->
+            <div id="tipos" class="seccion">
+                <div class="card">
+                    <div class="card-top">
+                        <div class="icon-box" style="background:var(--durazno);"><i data-lucide="layers" size="22"></i></div>
+                        <h2>Tipos de Acoso y Señales</h2>
+                    </div>
+                    <div class="grid-4">
+                        <div class="acoso-card" style="background:var(--amarillo);">
+                            <i data-lucide="shield-alert" size="26"></i>
+                            <h3>Físico</h3>
+                            <p>Empujones, golpes, bloquear el paso o esconder y dañar tus cosas.</p>
+                        </div>
+                        <div class="acoso-card" style="background:var(--rosa);">
+                            <i data-lucide="message-square-warning" size="26"></i>
+                            <h3>Verbal</h3>
+                            <p>Apodos hirientes, humillaciones en clase, sarcasmo constante o amenazas.</p>
+                        </div>
+                        <div class="acoso-card" style="background:var(--lavanda);">
+                            <i data-lucide="user-x" size="26"></i>
+                            <h3>Social</h3>
+                            <p>Dejarte fuera de equipos a propósito, ignorarte o inventar rumores.</p>
+                        </div>
+                        <div class="acoso-card" style="background:var(--cielo);">
+                            <i data-lucide="smartphone" size="26"></i>
+                            <h3>Ciberbullying</h3>
+                            <p>Memes sin consentimiento, mensajes de odio en WhatsApp o redes sociales.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TEST INTERACTIVO -->
+            <div id="test" class="seccion">
+                <div class="card">
+                    <div class="card-top">
+                        <div class="icon-box" style="background:var(--menta);"><i data-lucide="clipboard-check" size="22"></i></div>
+                        <h2>Test de Autoevaluación</h2>
+                    </div>
+                    <p style="color:var(--ink-soft); margin-bottom:1.25rem;">Responde con honestidad. Al finalizar recibirás una orientación personalizada al instante.</p>
+
+                    <div class="q-card">
+                        <strong>1. ¿Has recibido burlas, apodos o comentarios hirientes de forma repetida?</strong>
+                        <div class="radio-row">
+                            <label><input type="radio" name="p1" value="1"> Sí</label>
+                            <label><input type="radio" name="p1" value="0"> No</label>
+                        </div>
+                    </div>
+                    <div class="q-card">
+                        <strong>2. ¿Te han excluido intencionalmente de equipos o actividades escolares?</strong>
+                        <div class="radio-row">
+                            <label><input type="radio" name="p2" value="1"> Sí</label>
+                            <label><input type="radio" name="p2" value="0"> No</label>
+                        </div>
+                    </div>
+                    <div class="q-card">
+                        <strong>3. ¿Has recibido mensajes ofensivos, amenazas o burlas en grupos digitales?</strong>
+                        <div class="radio-row">
+                            <label><input type="radio" name="p3" value="1"> Sí</label>
+                            <label><input type="radio" name="p3" value="0"> No</label>
+                        </div>
+                    </div>
+                    <div class="q-card">
+                        <strong>4. ¿Sientes ansiedad, miedo o ganas de faltar a clases por culpa de alguien?</strong>
+                        <div class="radio-row">
+                            <label><input type="radio" name="p4" value="1"> Sí</label>
+                            <label><input type="radio" name="p4" value="0"> No</label>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-lavanda" onclick="evaluarTest()">
+                        <i data-lucide="check-circle" size="18"></i> Ver mi resultado
+                    </button>
+
+                    <div id="resultadoTestBox"></div>
+                </div>
+            </div>
+
+            <!-- PSICÓLOGA -->
+            <div id="psicologas" class="seccion">
+                <div class="card">
+                    <div class="card-top">
+                        <div class="icon-box" style="background:var(--rosa);"><i data-lucide="heart-handshake" size="22"></i></div>
+                        <h2>Atención Psicológica UPMP</h2>
+                    </div>
+                    <p style="color:var(--ink-soft); margin-bottom:1.5rem;">Un espacio seguro de escucha y orientación profesional.</p>
+                    
+                    <div class="acoso-card" style="background:var(--bg-canvas); display:flex; gap:20px; align-items:center; max-width:600px;">
+                        <!-- Personaje ilustrado en lugar de foto real -->
+                        <div style="width:84px; height:84px; border-radius:50%; background:var(--lavanda); border:var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:2.2rem;">
+                            🌸
+                        </div>
+                        <div>
+                            <span class="pill-tag" style="margin-bottom:6px; padding:3px 10px; font-size:0.75rem;">Orientación Psicológica</span>
+                            <h3 style="font-size:1.3rem;">Lic. Angélica Guzmán</h3>
+                            <p style="margin-top:4px;">📧 angelica.guzman@metropoli.edu.mx<br>🕒 Lunes a Viernes</p>
+                        </div>
+                    </div>
+
+                    <!-- Texto agregado abajo de los contactos -->
+                    <div style="margin-top:1.75rem; background:var(--amarillo); border:var(--border); border-radius:16px; padding:1.25rem 1.5rem; display:flex; align-items:center; gap:12px; max-width:600px;">
+                        <i data-lucide="map-pin" size="24" style="flex-shrink:0;"></i>
+                        <p style="font-weight:600; font-size:0.96rem; margin:0; line-height:1.5;">
+                            Acércate con toda confianza al <strong>UD2 (Edificio 2)</strong>. Estamos para apoyarte en lo que necesites, sin juicios y de manera totalmente confidencial.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REPORTE ANÓNIMO -->
+            <div id="reporte" class="seccion">
+                <div class="card">
+                    <div class="card-top">
+                        <div class="icon-box" style="background:var(--durazno);"><i data-lucide="shield-alert" size="22"></i></div>
+                        <h2>Buzón de Reporte Anónimo</h2>
+                    </div>
+                    <p style="color:var(--ink-soft); margin-bottom:1rem;">Tu reporte se guarda directamente en nuestra base de datos para seguimiento confidencial.</p>
+                    <textarea id="textoReporte" rows="5" placeholder="Cuéntanos qué pasó, dónde y cuándo..."></textarea>
+                    <button class="btn btn-durazno" onclick="enviarReporteAnonimo()">
+                        <i data-lucide="lock" size="18"></i> Enviar Reporte Seguro
+                    </button>
+                </div>
+            </div>
+
+            <!-- DIARIO REGISTRO -->
+            <div id="diario_registro" class="seccion">
+                <div class="card">
+                    <div class="card-top">
+                        <div class="icon-box" style="background:var(--lavanda);"><i data-lucide="notebook-pen" size="22"></i></div>
+                        <h2>Mi Diario Emocional</h2>
+                    </div>
+
+                    <div id="authSection" style="background:var(--amarillo); border:var(--border); border-radius:18px; padding:1.75rem; max-width:500px;">
+                        <p style="font-weight:700; margin-bottom:12px;">🔒 Crea tu cuenta o inicia sesión:</p>
+                        <input type="text" id="nombreUsuario" placeholder="Tu nombre (ej. Lu)">
+                        <input type="email" id="email" placeholder="Correo electrónico">
+                        <input type="password" id="password" placeholder="Contraseña (mín. 6 caracteres)">
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn btn-lavanda" style="flex:1;" onclick="registrar()">Crear cuenta</button>
+                            <button class="btn" style="flex:1;" onclick="iniciarSesion()">Entrar</button>
+                        </div>
+                    </div>
+
+                    <div id="areaUsuario" class="hidden">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <h3 id="saludoUsuario" style="font-size:1.4rem;">¡Hola!</h3>
+                            <button class="btn" style="padding:8px 16px; font-size:0.85rem;" onclick="cerrarSesion()">Cerrar sesión</button>
+                        </div>
+
+                        <div class="emojis-grid">
+                            <div class="emoji-btn" data-emoji="Feliz" data-color="#bbf7d0" onclick="seleccionarEmoji(this)">
+                                <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" fill="#DCFCE7" stroke="#1E1B2E" stroke-width="2.5"/><path d="M16 27C17.5 31 20.5 33 24 33C27.5 33 30.5 31 32 27" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/><circle cx="17.5" cy="19.5" r="2.3" fill="#1E1B2E"/><circle cx="30.5" cy="19.5" r="2.3" fill="#1E1B2E"/></svg>
+                                <span>Feliz</span>
+                            </div>
+                            <div class="emoji-btn" data-emoji="Neutral" data-color="#e2e8f0" onclick="seleccionarEmoji(this)">
+                                <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" fill="#F1F5F9" stroke="#1E1B2E" stroke-width="2.5"/><line x1="17" y1="29" x2="31" y2="29" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/><circle cx="17.5" cy="19.5" r="2.3" fill="#1E1B2E"/><circle cx="30.5" cy="19.5" r="2.3" fill="#1E1B2E"/></svg>
+                                <span>Neutral</span>
+                            </div>
+                            <div class="emoji-btn" data-emoji="Triste" data-color="#bae6fd" onclick="seleccionarEmoji(this)">
+                                <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" fill="#E0F2FE" stroke="#1E1B2E" stroke-width="2.5"/><path d="M17 31C18.8 28 21.2 26.5 24 26.5C26.8 26.5 29.2 28 31 31" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/><circle cx="17.5" cy="19.5" r="2.3" fill="#1E1B2E"/><circle cx="30.5" cy="19.5" r="2.3" fill="#1E1B2E"/></svg>
+                                <span>Triste</span>
+                            </div>
+                            <div class="emoji-btn" data-emoji="Enojado" data-color="#fecdd3" onclick="seleccionarEmoji(this)">
+                                <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" fill="#FFE4E6" stroke="#1E1B2E" stroke-width="2.5"/><path d="M17 31C19 28.5 21.5 27.5 24 27.5C26.5 27.5 29 28.5 31 31" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/><path d="M14.5 17L20 19.5" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/><path d="M33.5 17L28 19.5" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/><circle cx="18" cy="21" r="2" fill="#1E1B2E"/><circle cx="30" cy="21" r="2" fill="#1E1B2E"/></svg>
+                                <span>Enojado</span>
+                            </div>
+                            <div class="emoji-btn" data-emoji="Ansioso" data-color="#fef08a" onclick="seleccionarEmoji(this)">
+                                <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" fill="#FEF9C3" stroke="#1E1B2E" stroke-width="2.5"/><path d="M16 30C18 28 20 31 22 29C24 27 26 31 28 29C30 27 32 30 32 30" stroke="#1E1B2E" stroke-width="2.3" stroke-linecap="round"/><circle cx="17.5" cy="19.5" r="2.5" fill="#1E1B2E"/><circle cx="30.5" cy="19.5" r="2.5" fill="#1E1B2E"/></svg>
+                                <span>Ansioso</span>
+                            </div>
+                            <div class="emoji-btn" data-emoji="Apoyado" data-color="#d8ccff" onclick="seleccionarEmoji(this)">
+                                <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" fill="#EDE9FE" stroke="#1E1B2E" stroke-width="2.5"/><path d="M16.5 26.5C18 30.5 20.8 32.5 24 32.5C27.2 32.5 30 30.5 31.5 26.5" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/><path d="M15 20C16 18 19 18 20 20" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/><path d="M28 20C29 18 32 18 33 20" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/></svg>
+                                <span>Apoyado</span>
+                            </div>
+                        </div>
+
+                        <div id="fraseDelDia" class="frase-banner">Elige una carita arriba para ver tu mensaje del día ✨</div>
+
+                        <textarea id="notaDiario" rows="3" placeholder="¿Qué quieres recordar o soltar de hoy?"></textarea>
+                        <button class="btn btn-menta" onclick="guardarDiario()">
+                            <i data-lucide="save" size="18"></i> Guardar estado de ánimo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HISTORIAL -->
+            <div id="diario_historial" class="seccion">
+                <div class="card">
+                    <div class="card-top">
+                        <div class="icon-box" style="background:var(--cielo);"><i data-lucide="calendar-heart" size="22"></i></div>
+                        <h2>Mi Historial Emocional</h2>
+                    </div>
+                    <div id="historialContenido" class="hidden">
+                        <div class="timeline" id="timelineContainer"></div>
+                    </div>
+                    <div id="historialNoLogueado" style="text-align:center; padding:2.5rem;">
+                        <p style="color:var(--ink-soft); margin-bottom:1rem;">Inicia sesión y guarda un estado de ánimo para ver tu línea del tiempo.</p>
+                        <button class="btn btn-lavanda" onclick="cambiarSeccion('diario_registro', document.querySelectorAll('.submenu-btn')[5])">Ir a Registrar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- JUEGO RELAJADO -->
+            <div id="juego" class="seccion">
+                <div class="card">
+                    <div class="card-top">
+                        <div class="icon-box" style="background:var(--amarillo);"><i data-lucide="sparkles" size="22"></i></div>
+                        <h2>Explota el Estrés — Modo Relax</h2>
+                    </div>
+                    <p style="color:var(--ink-soft); margin-bottom:1.25rem;">Burbujas suaves que flotan despacio para que puedas atraparlas con calma y sin prisas.</p>
+
+                    <div class="neal-game-bar">
+                        <div class="neal-stats">
+                            <div class="neal-pill" style="background:var(--lavanda);">⭐ Puntos: <span id="puntosJuego">0</span></div>
+                            <div class="neal-pill" style="background:var(--amarillo);">🔥 Combo: <span id="comboJuego">x1</span></div>
+                            <div class="neal-pill" style="background:var(--cielo);">⏱️ <span id="tiempoJuego">35</span>s</div>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn btn-menta" onclick="iniciarJuego()"><i data-lucide="play" size="17"></i> Jugar</button>
+                            <button class="btn btn-rosa" onclick="pararJuego()"><i data-lucide="square" size="17"></i> Parar</button>
+                        </div>
+                    </div>
+
+                    <div class="calma-meter-wrap" title="Medidor de Calma">
+                        <div id="calmaMeterFill"></div>
+                    </div>
+
+                    <div id="gameArea">
+                        <div id="gameOverScreen">
+                            <div class="pill-tag" style="background:var(--menta);">Minijuego Relajado</div>
+                            <h3 style="font-size:2rem; margin-bottom:8px;">Burbujas de Calma</h3>
+                            <p id="mensajeFinalJuego" style="max-width:420px; color:var(--ink-soft); margin-bottom:1.5rem;">Haz clic en "Jugar" para reventar burbujas a tu propio ritmo.</p>
+                            <button class="btn btn-lavanda" onclick="iniciarJuego()">¡Empezar ahora!</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        let emocionSeleccionada = "";
+        let nombreUsuarioActual = "";
+
+        const frasesPorEmocion = {
+            "Feliz": "☀️ ¡Qué alegría! Guarda esta sensación bonita y compártela con quien quieras.",
+            "Neutral": "🌿 Un día tranquilo es un regalo. No tienes que correr todo el tiempo.",
+            "Triste": "💙 Está bien sentirse así. Respira despacio, mañana será un nuevo comienzo.",
+            "Enojado": "🔥 Tu enojo es válido, pero no dejes que te controle. Tómate 5 minutos para ti.",
+            "Ansioso": "🍃 Inhala 4 seg... sostén 4 seg... exhala 4 seg... Estás a salvo aquí.",
+            "Apoyado": "💜 Qué bonito saber que cuentas con personas que te respaldan."
+        };
+
+        function entrarApp() {
+            document.getElementById('welcomeScreen').classList.add('hidden');
+        }
+
+        function toggleMenu(btn) {
+            btn.nextElementSibling.classList.toggle('open');
+        }
+
+        function cambiarSeccion(id, btn) {
+            document.querySelectorAll('.seccion').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-btn, .submenu-btn').forEach(b => b.classList.remove('active', 'active-sub'));
+            if (btn) {
+                btn.classList.contains('submenu-btn') ? btn.classList.add('active-sub') : btn.classList.add('active');
+            }
+        }
+
+        function responderPulso(tipo) {
+            const box = document.getElementById('pulsoRespuesta');
+            const mensajes = {
+                genial: "🎉 ¡Excelente! Aprovecha esa buena vibra para avanzar en tus proyectos o ayudar a un amigo.",
+                estres: "🧘 Haz una pausa de 2 minutos. Ve a la pestaña 'Explota el Estrés' para despejar tu mente.",
+                triste: "🫂 Recuerda que no tienes que fingir estar bien. Escribe en tu diario o acércate a Psicología.",
+                incomodo: "🛡️ Nadie debe hacerte sentir mal en la UPMP. Usa el Buzón Anónimo cuando lo necesites."
+            };
+            box.textContent = mensajes[tipo];
+            box.style.display = "block";
+        }
+
+        function evaluarTest() {
+            let suma = 0;
+            for (let i = 1; i <= 4; i++) {
+                const sel = document.querySelector(`input[name="p${i}"]:checked`);
+                if (sel) suma += parseInt(sel.value);
+            }
+            const box = document.getElementById('resultadoTestBox');
+            box.style.display = "block";
+            if (suma === 0) {
+                box.style.background = "var(--menta)";
+                box.innerHTML = "<strong>✅ Entorno saludable:</strong> No se detectan señales de acoso en tus respuestas. ¡Sigue cuidando tu bienestar!";
+            } else if (suma <= 2) {
+                box.style.background = "var(--amarillo)";
+                box.innerHTML = "<strong>⚠️ Señales de alerta leve:</strong> Has experimentado situaciones incómodas. Te sugerimos llevar un registro en tu Diario o platicar con nuestra psicóloga.";
+            } else {
+                box.style.background = "var(--rosa)";
+                box.innerHTML = "<strong>🚨 Atención prioritaria:</strong> Estás viviendo situaciones que afectan tu tranquilidad. Por favor acude con la Lic. Angélica en el UD2 o envía un reporte anónimo ahora mismo.";
+            }
+        }
+
+        function seleccionarEmoji(el) {
+            document.querySelectorAll('.emoji-btn').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected');
+            emocionSeleccionada = el.dataset.emoji;
+            const banner = document.getElementById('fraseDelDia');
+            banner.style.background = el.dataset.color;
+            banner.textContent = frasesPorEmocion[emocionSeleccionada];
+        }
+
+        function mostrarToast() {
+            const toast = document.getElementById('toastNotificacion');
+            toast.classList.add('mostrar');
+            setTimeout(() => toast.classList.remove('mostrar'), 4500);
+        }
+
+        async function enviarReporteAnonimo() {
+            const descripcion = document.getElementById('textoReporte').value.trim();
+            if (!descripcion) return alert("Escribe primero lo que sucedió.");
+            try {
+                const { db, collection, addDoc } = window.firebaseDB;
+                await addDoc(collection(db, "reportes_anonimos"), {
+                    mensaje: descripcion,
+                    estado: "Pendiente",
+                    fecha: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                    timestamp: Date.now()
+                });
+                alert("✅ Reporte guardado de forma anónima en la base de datos.");
+                document.getElementById('textoReporte').value = "";
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        window.addEventListener('firebaseListo', () => {
+            const { auth, onAuthStateChanged } = window.firebaseAuth;
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    document.getElementById('authSection').classList.add('hidden');
+                    document.getElementById('areaUsuario').classList.remove('hidden');
+                    const { db, doc, getDoc } = window.firebaseDB;
+                    const snap = await getDoc(doc(db, "usuarios", user.uid));
+                    nombreUsuarioActual = (snap.exists() && snap.data().nombre) ? snap.data().nombre : "Estudiante";
+                    document.getElementById('saludoUsuario').textContent = `¡Hola, ${nombreUsuarioActual}! 👋`;
+                    cargarHistorial(user.uid);
+                } else {
+                    document.getElementById('authSection').classList.remove('hidden');
+                    document.getElementById('areaUsuario').classList.add('hidden');
+                    document.getElementById('historialContenido').classList.add('hidden');
+                    document.getElementById('historialNoLogueado').classList.remove('hidden');
+                }
+            });
+        });
+
+        async function registrar() {
+            const nombre = document.getElementById('nombreUsuario').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const pass = document.getElementById('password').value;
+            if (!nombre) return alert("Escribe tu nombre primero.");
+            try {
+                const cred = await window.firebaseAuth.createUserWithEmailAndPassword(window.firebaseAuth.auth, email, pass);
+                const { db, doc, setDoc } = window.firebaseDB;
+                await setDoc(doc(db, "usuarios", cred.user.uid), { nombre, email, creado: Date.now() }, { merge: true });
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function iniciarSesion() {
+            const email = document.getElementById('email').value.trim();
+            const pass = document.getElementById('password').value;
+            try {
+                await window.firebaseAuth.signInWithEmailAndPassword(window.firebaseAuth.auth, email, pass);
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        function cerrarSesion() { window.firebaseAuth.signOut(window.firebaseAuth.auth); }
+
+        async function guardarDiario() {
+            const user = window.firebaseAuth.auth.currentUser;
+            const nota = document.getElementById('notaDiario').value;
+            if (!user || !emocionSeleccionada) return alert("Selecciona una emoción primero.");
+            const { db, collection, addDoc } = window.firebaseDB;
+            await addDoc(collection(db, "usuarios", user.uid, "registros"), {
+                emocion: emocionSeleccionada,
+                nota,
+                fecha: new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }),
+                timestamp: Date.now()
+            });
+            mostrarToast();
+            document.getElementById('notaDiario').value = "";
+            cargarHistorial(user.uid);
+        }
+
+        async function cargarHistorial(uid) {
+            const { db, collection, query, orderBy, getDocs } = window.firebaseDB;
+            const q = query(collection(db, "usuarios", uid, "registros"), orderBy("timestamp", "desc"));
+            const snap = await getDocs(q);
+            const container = document.getElementById('timelineContainer');
+            container.innerHTML = "";
+            if (!snap.empty) {
+                document.getElementById('historialNoLogueado').classList.add('hidden');
+                document.getElementById('historialContenido').classList.remove('hidden');
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    container.innerHTML += `
+                        <div class="t-item">
+                            <small style="font-weight:700; color:var(--ink-soft);">${d.fecha}</small>
+                            <div class="t-card">
+                                <strong>Estado: ${d.emocion}</strong>
+                                <p style="margin-top:4px; font-size:0.92rem;">${d.nota || 'Sin nota adicional.'}</p>
+                            </div>
+                        </div>`;
+                });
+            }
+        }
+
+        // ================= JUEGO RELAJADO =================
+        let puntos = 0, combo = 1, tiempo = 35, calma = 0;
+        let loopTiempo, loopSpawn, loopAnim;
+        let burbujasActivas = [];
+        const coloresBurbuja = ["#d8ccff", "#bbf7d0", "#fed7aa", "#fbcfe8", "#bae6fd", "#fef08a"];
+        const palabrasNeal = ["Calma ✨", "Respeto 🤝", "Paz 🌿", "Fuerza 💪", "Apoyo 💜", "Respira 🌬️", "Confianza 🌟", "Empatía 🫂"];
+
+        function sonarPop(pitch = 380) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(pitch, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(pitch * 1.6, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + 0.12);
+            } catch (e) {}
+        }
+
+        function iniciarJuego() {
+            pararJuego(true);
+            puntos = 0; combo = 1; tiempo = 35; calma = 0;
+            actualizarHUD();
+            document.getElementById('gameOverScreen').classList.add('hidden');
+
+            loopTiempo = setInterval(() => {
+                tiempo--;
+                actualizarHUD();
+                if (tiempo <= 0) {
+                    pararJuego(false);
+                    document.getElementById('mensajeFinalJuego').textContent = `¡Tiempo! Lograste ${puntos} puntos y ${Math.min(100, calma)}% de calma.`;
+                }
+            }, 1000);
+
+            loopSpawn = setInterval(spawnearBurbuja, 1100);
+            loopAnim = requestAnimationFrame(moverBurbujas);
+        }
+
+        function pararJuego(silencioso = false) {
+            clearInterval(loopTiempo);
+            clearInterval(loopSpawn);
+            cancelAnimationFrame(loopAnim);
+            burbujasActivas.forEach(b => b.el.remove());
+            burbujasActivas = [];
+            if (!silencioso) {
+                document.getElementById('mensajeFinalJuego').textContent = `Juego pausado con ${puntos} puntos. ¡Buen trabajo!`;
+                document.getElementById('gameOverScreen').classList.remove('hidden');
+            }
+        }
+
+        function actualizarHUD() {
+            document.getElementById('puntosJuego').textContent = puntos;
+            document.getElementById('comboJuego').textContent = `x${combo}`;
+            document.getElementById('tiempoJuego').textContent = tiempo;
+            document.getElementById('calmaMeterFill').style.width = `${Math.min(100, calma)}%`;
+        }
+
+        function spawnearBurbuja() {
+            const area = document.getElementById('gameArea');
+            const el = document.createElement('div');
+            el.className = 'neal-bubble';
+            el.textContent = palabrasNeal[Math.floor(Math.random() * palabrasNeal.length)];
+            el.style.background = coloresBurbuja[Math.floor(Math.random() * coloresBurbuja.length)];
+            
+            const x = Math.random() * (area.clientWidth - 160) + 10;
+            el.style.left = `${x}px`;
+            area.appendChild(el);
+
+            const obj = {
+                el,
+                x,
+                y: -70,
+                vy: 0.65 + Math.random() * 0.45,
+                wobble: Math.random() * Math.PI * 2
+            };
+
+            el.onmousedown = () => {
+                const ganados = 10 * combo;
+                puntos += ganados;
+                combo = Math.min(6, combo + 1);
+                calma = Math.min(100, calma + 8);
+                sonarPop(320 + combo * 40);
+                crearParticula(obj.x + 35, area.clientHeight - obj.y - 35, `+${ganados}`);
+                actualizarHUD();
+                el.remove();
+                burbujasActivas = burbujasActivas.filter(b => b !== obj);
+            };
+
+            burbujasActivas.push(obj);
+        }
+
+        function moverBurbujas() {
+            const area = document.getElementById('gameArea');
+            const alto = area.clientHeight;
+
+            for (let i = burbujasActivas.length - 1; i >= 0; i--) {
+                const b = burbujasActivas[i];
+                b.y += b.vy;
+                b.wobble += 0.02;
+                b.el.style.bottom = `${b.y}px`;
+                b.el.style.transform = `translateX(${Math.sin(b.wobble) * 18}px)`;
+
+                if (b.y > alto + 60) {
+                    combo = 1;
+                    actualizarHUD();
+                    b.el.remove();
+                    burbujasActivas.splice(i, 1);
+                }
+            }
+            loopAnim = requestAnimationFrame(moverBurbujas);
+        }
+
+        function crearParticula(x, y, texto) {
+            const area = document.getElementById('gameArea');
+            const p = document.createElement('div');
+            p.className = 'pop-particle';
+            p.textContent = texto;
+            p.style.left = `${x}px`;
+            p.style.top = `${y}px`;
+            area.appendChild(p);
+            setTimeout(() => p.remove(), 800);
+        }
+    </script>
+</body>
+</html>
